@@ -12,6 +12,29 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ deliverySchedule, cartItems
   const [selectedDay, setSelectedDay] = useState<DayOfWeek | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
 
+  // Obtiene la hora actual y suma 6 horas
+  const now = new Date();
+  const minDeliveryTime = new Date(now.getTime() + 6 * 60 * 60 * 1000);
+
+  // Función para obtener la hora de inicio de un slot (ej: "10:00 - 11:00" => Date)
+  function getSlotStartDate(day: DayOfWeek, slot: string): Date {
+    // slot: "10:00 - 11:00"
+    const [startHour, startMin] = slot.split(' - ')[0].split(':').map(Number);
+    // Crear una fecha con el día seleccionado y la hora de inicio
+    const slotDate = new Date(now);
+    slotDate.setHours(startHour, startMin, 0, 0);
+    // Si el día seleccionado es distinto al actual, ajustar el día
+    const daysOfWeek = [
+      'Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'
+    ];
+    const todayIndex = now.getDay();
+    const selectedIndex = daysOfWeek.indexOf(day);
+    let diff = selectedIndex - todayIndex;
+    if (diff < 0) diff += 7;
+    slotDate.setDate(now.getDate() + diff);
+    return slotDate;
+  }
+
   const availableDays = useMemo(() => {
     return (Object.keys(deliverySchedule) as DayOfWeek[]).filter(
       day => deliverySchedule[day].length > 0
@@ -81,15 +104,27 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ deliverySchedule, cartItems
             <div>
               <h4 className="text-lg font-semibold text-stone-800 mb-3">2. Elige un horario</h4>
               <div className="flex flex-wrap gap-3">
-                {deliverySchedule[selectedDay].map(slot => (
-                  <button
-                    key={slot}
-                    onClick={() => setSelectedSlot(slot)}
-                    className={`px-4 py-2 rounded-lg border-2 transition-colors ${selectedSlot === slot ? 'bg-yellow-800 text-white border-yellow-800' : 'bg-white text-yellow-800 border-yellow-800 hover:bg-amber-50'}`}
-                  >
-                    {slot}
-                  </button>
-                ))}
+                {deliverySchedule[selectedDay]
+                  .filter(slot => {
+                    const slotDate = getSlotStartDate(selectedDay, slot);
+                    return slotDate >= minDeliveryTime;
+                  })
+                  .map(slot => (
+                    <button
+                      key={slot}
+                      onClick={() => setSelectedSlot(slot)}
+                      className={`px-4 py-2 rounded-lg border-2 transition-colors ${selectedSlot === slot ? 'bg-yellow-800 text-white border-yellow-800' : 'bg-white text-yellow-800 border-yellow-800 hover:bg-amber-50'}`}
+                    >
+                      {slot}
+                    </button>
+                  ))}
+                {/* Si no hay horarios disponibles, mostrar mensaje */}
+                {deliverySchedule[selectedDay].filter(slot => {
+                  const slotDate = getSlotStartDate(selectedDay, slot);
+                  return slotDate >= minDeliveryTime;
+                }).length === 0 && (
+                  <span className="text-stone-500">No hay horarios disponibles para hoy. Elige otro día.</span>
+                )}
               </div>
             </div>
           )}
