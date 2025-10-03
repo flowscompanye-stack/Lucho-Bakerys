@@ -9,6 +9,19 @@ interface CheckoutViewProps {
 }
 
 const CheckoutView: React.FC<CheckoutViewProps> = ({ deliverySchedule, cartItems, clearCart, setCurrentView }) => {
+  const [deliveryType, setDeliveryType] = useState<'retiro' | 'envio' | null>(null);
+  const [address, setAddress] = useState('');
+  function formatSlotAmPm(slot: string) {
+    const [startRaw, endRaw] = slot.split(' - ');
+    const [startHour, startMin] = startRaw.split(':').map(Number);
+    const [endHour, endMin] = endRaw.split(':').map(Number);
+    function toAmPm(h: number, m: number) {
+      const period = h >= 12 ? 'pm' : 'am';
+      const hour12 = h % 12 === 0 ? 12 : h % 12;
+      return `${hour12}:${m.toString().padStart(2, '0')} ${period}`;
+    }
+    return `${toAmPm(startHour, startMin)} - ${toAmPm(endHour, endMin)}`;
+  }
   const [selectedDay, setSelectedDay] = useState<DayOfWeek | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
 
@@ -42,34 +55,32 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ deliverySchedule, cartItems
   }, [deliverySchedule]);
 
   const handlePlaceOrder = () => {
-    if (!selectedDay || !selectedSlot) {
-      alert("Por favor, selecciona un día y un horario para el delivery.");
+    if (!selectedDay || !selectedSlot || !deliveryType || (deliveryType === 'envio' && !address.trim())) {
+      alert("Por favor, completa todos los campos para continuar.");
       return;
     }
 
-    // Número de Lucho Bakerys (código de país + número, sin +, espacios o guiones)
-    const luchoPhoneNumber = '17865535702'; 
+    // Número de Lucho's Bakery (South Lake Tahoe, CA)
+    const luchoPhoneNumber = '17865535702';
 
     const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-
     const orderItemsText = cartItems
       .map(item => `- ${item.name} (x${item.quantity})`)
       .join('\n');
 
-    const message = `¡Hola Lucho! Quiero hacer un pedido:\n\n*PRODUCTOS:*\n${orderItemsText}\n\n*TOTAL: $${total.toFixed(2)}*\n\n*DÍA DE ENTREGA:* ${selectedDay}\n*HORARIO:* ${selectedSlot}\n\n¡Muchas gracias!`;
+    let message = `¡Hola Lucho! Quiero hacer un pedido:\n\n*PRODUCTOS:*\n${orderItemsText}\n\n*TOTAL: $${total.toFixed(2)}*\n\n*DÍA DE ENTREGA:* ${selectedDay}\n*HORARIO:* ${formatSlotAmPm(selectedSlot)}`;
+    if (deliveryType === 'retiro') {
+      message += `\n*RETIRO EN LOCAL*\nDirección: 123 Main St, South Lake Tahoe, CA`;
+    } else {
+      message += `\n*ENVÍO A DOMICILIO*\nDirección: ${address}`;
+    }
+    message += '\n\n¡Muchas gracias!';
 
     const whatsappUrl = `https://wa.me/${luchoPhoneNumber}?text=${encodeURIComponent(message)}`;
 
-    // 1. Abrir WhatsApp en una nueva pestaña para no perder la página actual.
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-    
-    // 2. Mostrar un mensaje de éxito al usuario.
     alert('¡Gracias! Se abrió una nueva pestaña para que confirmes tu pedido por WhatsApp. Tu carrito ha sido vaciado.');
-
-    // 3. Limpiar el carrito.
     clearCart();
-
-    // 4. Regresar a la página de productos.
     setCurrentView('products');
   };
 
@@ -115,10 +126,9 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ deliverySchedule, cartItems
                       onClick={() => setSelectedSlot(slot)}
                       className={`px-4 py-2 rounded-lg border-2 transition-colors ${selectedSlot === slot ? 'bg-yellow-800 text-white border-yellow-800' : 'bg-white text-yellow-800 border-yellow-800 hover:bg-amber-50'}`}
                     >
-                      {slot}
+                      {formatSlotAmPm(slot)}
                     </button>
                   ))}
-                {/* Si no hay horarios disponibles, mostrar mensaje */}
                 {deliverySchedule[selectedDay].filter(slot => {
                   const slotDate = getSlotStartDate(selectedDay, slot);
                   return slotDate >= minDeliveryTime;
@@ -126,6 +136,34 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ deliverySchedule, cartItems
                   <span className="text-stone-500">No hay horarios disponibles para hoy. Elige otro día.</span>
                 )}
               </div>
+              {/* Selección de tipo de entrega */}
+              {selectedSlot && (
+                <div className="mt-8">
+                  <h4 className="text-lg font-semibold text-stone-800 mb-3">3. ¿Cómo querés recibir tu pedido?</h4>
+                  <div className="flex gap-6 mb-4">
+                    <label className="flex items-center gap-2">
+                      <input type="radio" name="deliveryType" value="retiro" checked={deliveryType === 'retiro'} onChange={() => setDeliveryType('retiro')} />
+                      Retiro en Lucho's Bakery
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input type="radio" name="deliveryType" value="envio" checked={deliveryType === 'envio'} onChange={() => setDeliveryType('envio')} />
+                      Envío a domicilio
+                    </label>
+                  </div>
+                  {deliveryType === 'retiro' && (
+                    <div className="bg-amber-50 p-4 rounded-lg mb-4">
+                      <strong>Dirección de Lucho's Bakery:</strong><br />
+                      123 Main St, South Lake Tahoe, CA
+                    </div>
+                  )}
+                  {deliveryType === 'envio' && (
+                    <div className="mb-4">
+                      <label className="block text-stone-700 mb-2">Dirección de entrega</label>
+                      <input type="text" value={address} onChange={e => setAddress(e.target.value)} className="w-full border border-stone-300 rounded-md p-3" placeholder="Ingresa tu dirección completa" />
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -15,7 +15,7 @@ const Header: React.FC<HeaderProps> = ({ cartItemCount, setCurrentView }) => {
                     className="text-3xl font-bold text-yellow-900 cursor-pointer"
                     onClick={() => setCurrentView('products')}
                 >
-                    Lucho Bakerys
+                    Lucho's Bakery
                 </div>
                 <nav className="flex items-center space-x-6">
                     <button onClick={() => setCurrentView('cart')} className="relative text-yellow-900 hover:text-yellow-700 transition-colors">

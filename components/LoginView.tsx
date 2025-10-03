@@ -23,7 +23,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
     return (
         <div className="bg-orange-50 min-h-screen flex items-center justify-center">
             <div className="bg-white rounded-lg shadow-2xl p-8 w-full max-w-md m-4">
-                <h1 className="text-3xl font-bold text-yellow-900 mb-2 text-center" style={{ fontFamily: "'Lora', serif" }}>Lucho Bakerys</h1>
+                <h1 className="text-3xl font-bold text-yellow-900 mb-2 text-center" style={{ fontFamily: "'Lora', serif" }}>Lucho's Bakery</h1>
                 <h2 className="text-xl text-stone-600 mb-6 text-center">Acceso de Administrador</h2>
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>

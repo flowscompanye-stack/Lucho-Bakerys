@@ -162,7 +162,7 @@ const App: React.FC = () => {
                     </main>
                     <footer className="bg-amber-50 mt-12 py-6 border-t border-amber-100">
                         <div className="container mx-auto text-center text-stone-600 relative px-6">
-                            <p>&copy; {new Date().getFullYear()} Lucho Bakerys. Todos los derechos reservados.</p>
+                            <p>&copy; {new Date().getFullYear()} Lucho's Bakery. Todos los derechos reservados.</p>
                             <a 
                                 href="#admin" 
                                 onClick={handleAdminClick}
